@@ -68,24 +68,24 @@
 		// Compare project_data to installedProjects
 		for (const [id, data] of Object.entries(projectsData)) {
 			if (!installedProjects[id]) {
-				notInstalled.push({id, title: data.title, version: data.version, url: data.url})
+				notInstalled.push({id, name: data.name, version: data.version, url: data.url})
 			} else if (installedProjects[id].version !== data.version) {
 				newVersions.push({
 					id,
-					title: data.title,
+					name: data.name,
 					version: data.version,
 					installedVersion: installedProjects[id].version,
 					url: data.url,
 				})
 				isInstalled.push({
 					id,
-					title: data.title,
+					name: data.name,
 					installedVersion: installedProjects[id].version,
 				})
 			} else {
 				isInstalled.push({
 					id,
-					title: data.title,
+					name: data.name,
 					installedVersion: installedProjects[id].version,
 				})
 			}
@@ -97,8 +97,8 @@
 	const updateLocalStroage = updates => {
 		for (let items of updates) {
 			if (items[1].length > 0) {
-				items[1].forEach(({id, title, version}) => {
-					installedProjects[id] = {title, version}
+				items[1].forEach(({id, name, version}) => {
+					installedProjects[id] = {name, version}
 					localStorage[items[0]] = JSON.stringify(installedProjects)
 				})
 			} else {
@@ -118,9 +118,10 @@
 		const collection = collections.find(c => c.name === config.collectionName)
 		const projectIds = collection ? collection.projects : []
 
-		const projects = await fetchData(
-			'https://api.modrinth.com/v2/projects',
-			(payload = {ids: projectIds}),
+		const projects = await Promise.all(
+			projectIds.map(async id => {
+				return await fetchData(`https://api.modrinth.com/v3/project/${id}`)
+			}),
 		)
 
 		window.projects = projects
@@ -162,16 +163,16 @@
 
 		let updatedProjects = projects
 			.filter(mod => mod.game_versions.includes(config.gameVersion))
-			.map(mod => ({id: mod.id, title: mod.title}))
-			.sort((a, b) => a.title.localeCompare(b.title))
+			.map(mod => ({id: mod.id, name: mod.name}))
+			.sort((a, b) => a.name.localeCompare(b.name))
 
 		let pendingProjects = projects
 			.filter(mod => !mod.game_versions.includes(config.gameVersion))
-			.map(mod => ({id: mod.id, title: mod.title}))
-			.sort((a, b) => a.title.localeCompare(b.title))
+			.map(mod => ({id: mod.id, name: mod.name}))
+			.sort((a, b) => a.name.localeCompare(b.name))
 
-		const projectsData = updatedProjects.reduce((acc, {id, title}) => {
-			acc[id] = {title}
+		const projectsData = updatedProjects.reduce((acc, {id, name}) => {
+			acc[id] = {name}
 			return acc
 		}, {})
 
@@ -200,7 +201,7 @@
 							No mods avalible for ${config.gameVersion}!
 							-------------------------------------------
 							Pending Mods:
-							${pendingProjects.length > 0 ? pendingProjects.map(mod => `  • ${mod.title}`).join('\n') : 'None'}
+							${pendingProjects.length > 0 ? pendingProjects.map(mod => `  • ${mod.name}`).join('\n') : 'None'}
 							`.replace(/\t/g, ''),
 				)
 			} else {
@@ -210,10 +211,10 @@
 						Would you like to download all following available mods? (Y/N)
 						-------------------------------------------
 						Available Mods:
-						${updatedProjects.length > 0 ? updatedProjects.map(mod => `  • ${mod.title}`).join('\n') : 'None'}
+						${updatedProjects.length > 0 ? updatedProjects.map(mod => `  • ${mod.name}`).join('\n') : 'None'}
 						-------------------------------------------
 						Pending Mods:
-						${pendingProjects.length > 0 ? pendingProjects.map(mod => `  • ${mod.title}`).join('\n') : 'None'}
+						${pendingProjects.length > 0 ? pendingProjects.map(mod => `  • ${mod.name}`).join('\n') : 'None'}
 						`.replace(/\t/g, ''),
 				)
 			}
@@ -224,7 +225,7 @@
 							All avalible mods for ${config.gameVersion} are updated and installed!
 							-------------------------------------------
 							Pending Mods:
-							${pendingProjects.length > 0 ? pendingProjects.map(mod => `  • ${mod.title}`).join('\n') : 'None'}
+							${pendingProjects.length > 0 ? pendingProjects.map(mod => `  • ${mod.name}`).join('\n') : 'None'}
 							`.replace(/\t/g, ''),
 				)
 			} else {
@@ -235,10 +236,10 @@
 								Would you like to download? (Y/N)
 								-------------------------------------------
 								Not Installed Mods:
-								${notInstalled.map(mod => `  • ${mod.title}`).join('\n')}
+								${notInstalled.map(mod => `  • ${mod.name}`).join('\n')}
 								-------------------------------------------
 								Installed Mods:
-								${isInstalled.length > 0 ? isInstalled.map(mod => `  • ${mod.title}`).join('\n') : 'None'}
+								${isInstalled.length > 0 ? isInstalled.map(mod => `  • ${mod.name}`).join('\n') : 'None'}
 								`.replace(/\t/g, ''),
 					)
 				}
@@ -251,7 +252,7 @@
 								Updated Mods:
 								${newVersions
 									.map(
-										mod => `  • ${mod.title} 
+										mod => `  • ${mod.name} 
 									     - ${mod.installedVersion} --> ${mod.version}`,
 									)
 									.join('\n')}
