@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Minecraft Backup
 // @namespace    http://tampermonkey.net/
-// @version      1.1.0
+// @version      1.1.1
 // @description  Starts when manually triggered from the right-click menu; repeats every 20 minutes
 // @match        https://panel.lilypad.gg/*
 // @downloadURL  https://github.com/algineer/userscripts/raw/main/LilyPad/auto_backup_api.user.js
@@ -57,7 +57,12 @@
 			if (!playersOnline) return
 
 			const archiveData = await apiPOST(`/api/client/servers/${uuid}/files/compress`, {
-				payload: {root: '/', files: ['world']},
+				// payload: {root: '/', files: ['world']},
+				payload: {
+					root: '/',
+					format: 'tar_gz',
+					files: ['world'],
+				},
 			})
 
 			const archiveFile = archiveData.attributes.name
