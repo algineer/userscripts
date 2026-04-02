@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Minecraft Mods
 // @namespace    https://github.com/algineer/
-// @version      2.2.0
+// @version      2.3.0
 // @description  Download Minecraft Mods From Modrinth From User Collections
 // @author       Algineer
 // @match        https://modrinth.com/*
@@ -13,7 +13,7 @@
 
 ;(function () {
 	const config = {
-		gameVersion: '1.21.6',
+		gameVersion: '26.1',
 		userId: 'OFlh8kiv', // User ID for Modrinth API calls
 		collectionName: 'Client', // Collection name to filter projects
 	}
@@ -113,14 +113,14 @@
 	//process the fetched data
 	const run = async () => {
 		const collections = await fetchData(
-			`https://api.modrinth.com/v3/user/${config.userId}/collections`
+			`https://api.modrinth.com/v3/user/${config.userId}/collections`,
 		)
 		const collection = collections.find(c => c.name === config.collectionName)
 		const projectIds = collection ? collection.projects : []
 
 		const projects = await fetchData(
 			'https://api.modrinth.com/v2/projects',
-			(payload = {ids: projectIds})
+			(payload = {ids: projectIds}),
 		)
 
 		window.projects = projects
@@ -130,7 +130,7 @@
 				try {
 					// Fetch version data for the current project ID
 					const version = await fetchData(
-						`https://api.modrinth.com/v2/project/${id}/version`
+						`https://api.modrinth.com/v3/project/${id}/version`,
 					)
 
 					// If version is returned, filter it for Fabric loader and the correct game version
@@ -138,7 +138,7 @@
 						return version.filter(
 							v =>
 								v.loaders.includes('fabric') &&
-								v.game_versions.includes(config.gameVersion)
+								v.game_versions.includes(config.gameVersion),
 						)
 					} else {
 						console.warn(`Unexpected version data for project ID ${id}:`, version)
@@ -148,7 +148,7 @@
 					console.error(`Error fetching versions for project ID ${id}:`, error)
 					return [] // Return an empty array in case of an error
 				}
-			})
+			}),
 		)
 
 		let updatedVersions = projectsVersions
@@ -187,7 +187,7 @@
 
 		const {notInstalled, isInstalled, newVersions} = compareProjects(
 			projectsData,
-			installedProjects
+			installedProjects,
 		)
 
 		let newGameVersionPrompt = ''
@@ -201,7 +201,7 @@
 							-------------------------------------------
 							Pending Mods:
 							${pendingProjects.length > 0 ? pendingProjects.map(mod => `  • ${mod.title}`).join('\n') : 'None'}
-							`.replace(/\t/g, '')
+							`.replace(/\t/g, ''),
 				)
 			} else {
 				newGameVersionPrompt = window.prompt(
@@ -214,7 +214,7 @@
 						-------------------------------------------
 						Pending Mods:
 						${pendingProjects.length > 0 ? pendingProjects.map(mod => `  • ${mod.title}`).join('\n') : 'None'}
-						`.replace(/\t/g, '')
+						`.replace(/\t/g, ''),
 				)
 			}
 		} else {
@@ -225,7 +225,7 @@
 							-------------------------------------------
 							Pending Mods:
 							${pendingProjects.length > 0 ? pendingProjects.map(mod => `  • ${mod.title}`).join('\n') : 'None'}
-							`.replace(/\t/g, '')
+							`.replace(/\t/g, ''),
 				)
 			} else {
 				if (notInstalled.length > 0) {
@@ -239,7 +239,7 @@
 								-------------------------------------------
 								Installed Mods:
 								${isInstalled.length > 0 ? isInstalled.map(mod => `  • ${mod.title}`).join('\n') : 'None'}
-								`.replace(/\t/g, '')
+								`.replace(/\t/g, ''),
 					)
 				}
 				if (newVersions.length > 0) {
@@ -252,10 +252,10 @@
 								${newVersions
 									.map(
 										mod => `  • ${mod.title} 
-									     - ${mod.installedVersion} --> ${mod.version}`
+									     - ${mod.installedVersion} --> ${mod.version}`,
 									)
 									.join('\n')}
-								`.replace(/\t/g, '')
+								`.replace(/\t/g, ''),
 					)
 				}
 			}
